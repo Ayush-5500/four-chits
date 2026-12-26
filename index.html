@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2440">
+<meta property="og:title" content="Four Chits">
+<meta property="og:description" content="Tap to join the circle.">
+<title>Four Chits</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='6' width='22' height='20' rx='2' fill='%23fff6dc' transform='rotate(-8 16 16)'/><text x='16' y='22' font-size='16' font-weight='700' text-anchor='middle' fill='%231d2440'>4</text></svg>">
+<style>
+:root { --night:#1d2440; --raise:#2a3358; --line:#46507c; --text:#f3f1ea; --dim:#b9bfd8; --paper:#fff6dc; --ink:#22305f; --marigold:#ffb52e; --red:#d8484f; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100dvh; background:var(--night); color:var(--text); font:17px/1.45 system-ui,sans-serif; }
+main { max-width:520px; margin:auto; padding:20px 18px calc(28px + env(safe-area-inset-bottom)); }
+h1 { font-size:34px; line-height:1.1; margin:12px 0 8px; letter-spacing:-.02em; }
+h2 { font-size:18px; margin:26px 0 8px; }
+p { margin:0 0 14px; } .dim { color:var(--dim); }
+button,input,textarea { font:inherit; color:inherit; }
+button { min-height:48px; padding:10px 18px; border:1px solid var(--line); border-radius:10px; background:var(--raise); cursor:pointer; touch-action:manipulation; }
+button.main { width:100%; background:var(--marigold); border-color:var(--marigold); color:#241a00; font-weight:700; font-size:19px; min-height:56px; overflow-wrap:anywhere; }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:3px solid var(--marigold); outline-offset:3px; }
+input,textarea { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line); background:#151b33; }
+label { display:block; margin-bottom:6px; } form button { margin-top:14px; }
+#net { background:var(--red); color:#fff; padding:9px 16px; text-align:center; }
+body.table main { max-width:1120px; }
+#board { display:grid; gap:28px; } @media (min-width:860px) { #board { grid-template-columns:minmax(0,1fr) 330px; align-items:start; } }
+#circleview { position:relative; width:min(100%,86dvh); aspect-ratio:1; margin:auto; container-type:inline-size; }
+#circleview::before { content:''; position:absolute; inset:9%; border:2px dashed var(--line); border-radius:50%; }
+.seat { position:absolute; translate:-50% -50%; min-height:0; padding:1.5cqw .8cqw; font-size:clamp(12px,2.6cqw,19px); line-height:1.15; overflow-wrap:anywhere; touch-action:none; user-select:none; cursor:grab; }
+.seat:disabled { opacity:1; cursor:default; }
+.seat[aria-pressed=true] { border-color:var(--marigold); box-shadow:0 0 0 2px var(--marigold); }
+.seat.held { z-index:2; cursor:grabbing; box-shadow:0 10px 22px #000a; pointer-events:none; }
+.seat.target { border:2px solid var(--marigold); }
+.seat.now { background:var(--marigold); border-color:var(--marigold); color:#241a00; font-weight:700; }
+.arrow { position:absolute; translate:-50% -50%; color:var(--marigold); font-size:clamp(13px,3cqw,24px); line-height:1; }
+#centre { position:absolute; inset:27%; display:grid; place-content:center; text-align:center; gap:10px; font-size:clamp(16px,4cqw,30px); font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
+#centre small { font-size:.6em; font-weight:400; color:var(--dim); }
+#mini { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; }
+#mini i { width:2.4cqw; height:2.4cqw; border-radius:1px; background:linear-gradient(135deg,var(--paper) 49%,#d9cda9 50%,#f2e6c2 53%); }
+#panel button { width:100%; margin-bottom:10px; }
+#status { font-size:25px; font-weight:700; line-height:1.2; margin:6px 0; overflow-wrap:anywhere; }
+#circle { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:16px 0; list-style:none; }
+#circle li { padding:4px 10px; border-radius:99px; border:1px solid var(--line); font-size:14px; color:var(--dim); max-width:100%; overflow-wrap:anywhere; }
+#circle li.me { color:var(--text); border-color:var(--text); }
+#circle li.now { background:var(--marigold); border-color:var(--marigold); color:#241a00; font-weight:700; }
+#pile { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:12px 0; }
+#pile button { width:46px; height:46px; min-height:0; padding:0; border:0; border-radius:3px; background:linear-gradient(135deg,var(--paper) 49%,#d9cda9 50%,#f2e6c2 53%); box-shadow:0 2px 4px #0006; }
+#hand { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:14px; margin:18px 0; }
+.chit { position:relative; min-height:88px; padding:12px 8px 8px; border:0; border-radius:3px; color:var(--ink); font-size:21px; font-weight:700; overflow-wrap:anywhere; display:grid; place-items:center; text-align:center;
+  background:repeating-linear-gradient(transparent 0 21px,#a9bfe066 21px 22px),var(--paper); box-shadow:0 3px 8px #0007; transition:transform .15s; }
+.chit:disabled { opacity:1; }
+.chit:nth-child(odd) { rotate:-1.5deg; } .chit:nth-child(even) { rotate:1.2deg; }
+.chit[aria-pressed=true] { transform:translateY(-9px); box-shadow:0 0 0 4px var(--marigold),0 9px 14px #0008; }
+.chit small { position:absolute; top:3px; right:7px; font-size:12px; color:#a32a31; }
+#link { word-break:break-all; font-size:14px; }
+@media (prefers-reduced-motion:reduce) { .chit { transition:none; } }
+</style>
+</head>
+<body>
+<div id="net" role="status" hidden></div>
+<main>
+  <section id="s-home" hidden>
+    <h1>Four Chits</h1>
+    <p class="dim" id="intro"></p>
+    <form id="nameform">
+      <div id="namefield"><label for="name">Your nickname</label>
+      <input id="name" maxlength="14" autocomplete="off"></div>
+      <button class="main" id="go"></button>
+    </form>
+  </section>
+
+  <section id="s-msg" hidden><h1 id="msg"></h1><button id="usehere" class="main" hidden>Play here instead</button></section>
+
+  <section id="s-host" hidden>
+    <div id="board">
+      <div id="circleview"></div>
+      <div id="panel">
+        <div id="setup">
+          <button id="share" class="main">Copy the link for your friends</button>
+          <p id="link" class="dim"></p>
+          <p>Drag a name onto another to swap their seats. The arrows show where chits go: always to the person on the right.</p>
+          <button id="remove" hidden></button>
+          <h2><label for="words">Words, one per line</label></h2>
+          <textarea id="words" rows="8"></textarea>
+          <p class="dim">Each word goes on 4 chits. If there are more words than players, the game picks at random.</p>
+          <button id="start" class="main"></button>
+        </div>
+        <button id="again" class="main">Play again</button>
+        <button id="lobby">Change seats, players or words</button>
+        <button id="nudge"></button>
+        <button id="stop">Stop this game</button>
+        <p class="dim">This screen runs the game, so keep it open and don't let the laptop sleep.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-lobby" hidden>
+    <h1>You're in</h1>
+    <p id="neighbour"></p>
+    <p class="dim">Waiting for the game to start on the main screen.</p>
+  </section>
+
+  <section id="s-game" hidden>
+    <div id="status" role="status"></div>
+    <p id="sub" class="dim"></p>
+    <div id="pile"></div>
+    <div id="hand"></div>
+    <button id="pass" class="main"></button>
+    <ol id="circle"></ol>
+  </section>
+</main>
+<script src="mqtt.min.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
